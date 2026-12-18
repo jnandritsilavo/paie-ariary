@@ -1,0 +1,53 @@
+{
+  "name": "paie-ariary",
+  "version": "1.0.0",
+  "description": "Calculer la paie à Madagascar : CNaPS, OSTIE, IRSA, salaire net, bulletins de paie et états du mois, hors ligne. Payroll calculator for Madagascar (ariary).",
+  "main": "paie-ariary.js",
+  "types": "index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./index.mjs",
+      "require": "./paie-ariary.js"
+    },
+    "./package.json": "./package.json"
+  },
+  "bin": {
+    "paie-ariary": "bin/paie-ariary.js"
+  },
+  "files": [
+    "paie-ariary.js",
+    "index.mjs",
+    "index.d.ts",
+    "bin/"
+  ],
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "paie",
+    "bulletin de paie",
+    "fiche de paie",
+    "salaire",
+    "IRSA",
+    "CNaPS",
+    "OSTIE",
+    "ariary",
+    "MGA",
+    "Madagascar",
+    "payroll",
+    "payslip"
+  ],
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/jnandritsilavo/paie-ariary.git"
+  },
+  "homepage": "https://github.com/jnandritsilavo/paie-ariary#readme",
+  "bugs": {
+    "url": "https://github.com/jnandritsilavo/paie-ariary/issues"
+  },
+  "engines": {
+    "node": ">=18"
+  }
+}

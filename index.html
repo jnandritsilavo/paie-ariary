@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Paie en ariary — bulletins de paie, CNaPS, OSTIE, IRSA</title>
+  <meta name="description" content="Calculer la paie à Madagascar : CNaPS, OSTIE, IRSA, salaire net, coût employeur, bulletins de paie à imprimer et états du mois. Fonctionne hors ligne.">
+  <style>
+    :root {
+      --fond: #f7f7f4; --carte: #ffffff; --texte: #1d1f1c; --doux: #5e635b; --ligne: #dfe2da;
+      --rouge: #c8102e; --vert: #007a3d; --focus: #1f6feb; --rayon: 12px; --alerte: #9a6700;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --fond: #141613; --carte: #1d201c; --texte: #ecefe8; --doux: #a7ada2; --ligne: #353a33;
+        --rouge: #ff5a6e; --vert: #3fcf86; --focus: #6ea8ff; --alerte: #f0b429;
+      }
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ubuntu, sans-serif; background: var(--fond); color: var(--texte); line-height: 1.5; }
+    .bandeau { height: 6px; background: linear-gradient(90deg, #fff 0 33%, var(--rouge) 33% 66%, var(--vert) 66%); border-bottom: 1px solid var(--ligne); }
+    main { max-width: 1120px; margin: 0 auto; padding: 24px 16px 64px; }
+    h1 { font-size: 1.6rem; margin: 8px 0 4px; }
+    h2 { font-size: 1.15rem; margin: 0 0 12px; }
+    h3 { font-size: 1rem; margin: 16px 0 8px; }
+    .sous-titre { color: var(--doux); margin: 0 0 20px; }
+    .onglets { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+    .onglets button { border: 1px solid var(--ligne); background: var(--carte); color: var(--texte); padding: 8px 14px; border-radius: 999px; cursor: pointer; font: inherit; }
+    .onglets button[aria-selected="true"] { background: var(--vert); border-color: var(--vert); color: #fff; }
+    .carte { background: var(--carte); border: 1px solid var(--ligne); border-radius: var(--rayon); padding: 18px; margin-bottom: 16px; }
+    .grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px 16px; }
+    label { display: block; font-size: .9rem; color: var(--doux); margin-bottom: 4px; }
+    label.case { display: flex; gap: 8px; align-items: center; color: var(--texte); }
+    label.case input { width: auto; }
+    input, select, textarea { width: 100%; padding: 8px 10px; border: 1px solid var(--ligne); border-radius: 8px; background: var(--fond); color: var(--texte); font: inherit; }
+    textarea { font-family: ui-monospace, Consolas, monospace; font-size: .9rem; }
+    input:focus, select:focus, textarea:focus, button:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+    .aide { font-size: .8rem; color: var(--doux); margin-top: 3px; }
+    .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-top: 12px; }
+    .chiffre { border: 1px solid var(--ligne); border-radius: 10px; padding: 12px; }
+    .chiffre .valeur { font-size: 1.3rem; font-weight: 650; font-variant-numeric: tabular-nums; }
+    .chiffre .libelle { font-size: .85rem; color: var(--doux); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0; align-items: center; }
+    button.bouton, label.bouton { border: 1px solid var(--ligne); background: var(--fond); color: var(--texte); padding: 8px 12px; border-radius: 8px; cursor: pointer; font: inherit; margin: 0; }
+    button.principal { background: var(--vert); border-color: var(--vert); color: #fff; }
+    button.supprimer { color: var(--rouge); }
+    .table-defile { overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; font-size: .9rem; font-variant-numeric: tabular-nums; }
+    th, td { padding: 6px 8px; border-bottom: 1px solid var(--ligne); text-align: right; white-space: nowrap; }
+    th { color: var(--doux); font-weight: 600; background: var(--carte); }
+    td:first-child, th:first-child, td.gauche, th.gauche { text-align: left; }
+    td input { min-width: 90px; padding: 5px 7px; text-align: right; }
+    tfoot td { font-weight: 650; }
+    .erreur { color: var(--rouge); font-weight: 600; }
+    .alerte { color: var(--alerte); font-size: .85rem; }
+    .note { font-size: .85rem; color: var(--doux); border-left: 3px solid var(--ligne); padding-left: 10px; }
+    .salarie { border: 1px solid var(--ligne); border-radius: 10px; padding: 14px; margin-bottom: 12px; }
+    .salarie .entete { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 10px; }
+    .elements-fixes td input[type="text"] { text-align: left; min-width: 180px; }
+    [hidden] { display: none !important; }
+    footer { color: var(--doux); font-size: .85rem; margin-top: 24px; }
+
+    /* Bulletin de paie */
+    .bulletin { background: #fff; color: #111; border: 1px solid #bbb; border-radius: 6px; padding: 22px 26px; margin: 0 auto 20px; max-width: 800px; font-size: .88rem; }
+    .bulletin h2 { text-align: center; letter-spacing: .04em; font-size: 1.1rem; margin: 6px 0 14px; }
+    .bulletin .haut { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 12px; }
+    .bulletin .boite { border: 1px solid #999; border-radius: 4px; padding: 8px 10px; }
+    .bulletin .boite p { margin: 1px 0; }
+    .bulletin .entreprise { font-weight: 700; font-size: 1rem; }
+    .bulletin table { font-size: .84rem; }
+    .bulletin th, .bulletin td { border: 1px solid #999; padding: 4px 6px; color: #111; background: #fff; }
+    .bulletin th { background: #eee; text-align: center; }
+    .bulletin tr.total td { font-weight: 700; background: #f4f4f4; }
+    .bulletin .net { margin-top: 12px; border: 2px solid #111; border-radius: 4px; padding: 10px 12px; display: flex; justify-content: space-between; gap: 12px; align-items: center; }
+    .bulletin .net .montant { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+    .bulletin .lettres { font-size: .82rem; margin-top: 6px; }
+    .bulletin .signatures { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 26px; min-height: 70px; }
+    .bulletin .pied { font-size: .72rem; color: #555; margin-top: 12px; }
+
+    @media print {
+      .onglets, .actions, footer, .bandeau, .sous-titre, h1, .ecran { display: none !important; }
+      body { background: #fff; color: #000; }
+      main { padding: 0; max-width: none; }
+      .carte { border: none; padding: 0; margin: 0; background: #fff; }
+      section[role="tabpanel"]:not(.imprimer) { display: none !important; }
+      .bulletin { border: none; max-width: none; padding: 0; margin: 0; page-break-after: always; break-after: page; }
+      .bulletin:last-child { page-break-after: auto; break-after: auto; }
+      table, th, td { color: #000 !important; }
+      #etats table { font-size: .72rem; }
+      #etats th, #etats td { padding: 3px 4px; white-space: normal; }
+      #etats .chiffres { display: flex; flex-wrap: wrap; }
+      #etats .chiffre { flex: 1 1 0; padding: 6px 8px; }
+      #etats .chiffre .valeur { font-size: 1rem; }
+      .table-defile { overflow: visible; }
+    }
+    @page { size: A4; margin: 12mm; }
+  </style>
+</head>
+<body>
+<div class="bandeau" aria-hidden="true"></div>
+<main>
+  <h1>Paie en ariary</h1>
+  <p class="sous-titre">CNaPS, OSTIE, IRSA, salaire net, bulletins de paie et états du mois. Tout se calcule dans votre navigateur, même hors ligne : rien n'est envoyé. Les données restent sur cet ordinateur.</p>
+
+  <div class="onglets" role="tablist">
+    <button role="tab" aria-selected="true" data-onglet="calcul">Calculer un salaire</button>
+    <button role="tab" aria-selected="false" data-onglet="entreprise">Entreprise</button>
+    <button role="tab" aria-selected="false" data-onglet="salaries">Salariés</button>
+    <button role="tab" aria-selected="false" data-onglet="mois">Paie du mois</button>
+    <button role="tab" aria-selected="false" data-onglet="bulletins">Bulletins</button>
+    <button role="tab" aria-selected="false" data-onglet="etats">États du mois</button>
+    <button role="tab" aria-selected="false" data-onglet="bareme">Barème</button>
+  </div>
+
+  <!-- 1. Calcul rapide -->
+  <section id="calcul" role="tabpanel">
+    <div class="carte">
+      <h2>Du brut au net, ou du net au brut</h2>
+      <div class="grille">
+        <div>
+          <label for="c-sens">Je connais</label>
+          <select id="c-sens">
+            <option value="brut">le salaire brut</option>
+            <option value="net">le net voulu</option>
+          </select>
+        </div>
+        <div>
+          <label for="c-montant" id="c-montant-libelle">Salaire brut mensuel</label>
+          <input id="c-montant" inputmode="numeric" value="450 000">
+        </div>
+        <div>
+          <label for="c-personnes">Personnes à charge</label>
+          <input id="c-personnes" type="number" min="0" step="1" value="0">
+        </div>
+        <div>
+          <label for="c-periode">Mois</label>
+          <input id="c-periode" type="month">
+        </div>
+        <div>
+          <label for="c-regime">Régime CNaPS</label>
+          <select id="c-regime">
+            <option value="general">Général (13 % employeur)</option>
+            <option value="agricole">Agricole (8 % employeur)</option>
+          </select>
+        </div>
+      </div>
+      <p id="c-erreur" class="erreur" role="alert"></p>
+      <div id="c-resultat"></div>
+    </div>
+  </section>
+
+  <!-- 2. Entreprise -->
+  <section id="entreprise" role="tabpanel" hidden>
+    <div class="carte">
+      <h2>Entreprise</h2>
+      <p class="note">Ces informations apparaissent en haut de chaque bulletin.</p>
+      <div class="grille" id="form-entreprise">
+        <div><label for="e-nom">Raison sociale</label><input id="e-nom" data-champ="nom"></div>
+        <div><label for="e-adresse">Adresse</label><input id="e-adresse" data-champ="adresse"></div>
+        <div><label for="e-nif">NIF</label><input id="e-nif" data-champ="nif"></div>
+        <div><label for="e-stat">STAT</label><input id="e-stat" data-champ="stat"></div>
+        <div><label for="e-cnaps">N° employeur CNaPS</label><input id="e-cnaps" data-champ="numeroCnaps"></div>
+        <div><label for="e-sanitaire">N° adhérent organisme sanitaire</label><input id="e-sanitaire" data-champ="numeroSanitaire"></div>
+        <div><label for="e-paiement">Mode de paiement habituel</label><input id="e-paiement" data-champ="paiement" placeholder="Virement, chèque, espèces, mobile money"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3. Salariés -->
+  <section id="salaries" role="tabpanel" hidden>
+    <div class="carte">
+      <h2>Salariés</h2>
+      <div class="actions">
+        <button class="bouton principal" id="s-ajouter">Ajouter un salarié</button>
+        <label class="bouton" for="s-import">Importer un fichier CSV</label>
+        <input type="file" id="s-import" accept=".csv,text/csv" hidden>
+        <button class="bouton" id="s-modele">Télécharger un modèle CSV</button>
+        <button class="bouton" id="s-exemple">Charger un exemple fictif</button>
+      </div>
+      <p class="note">Les éléments fixes reviennent chaque mois (prime d'ancienneté, indemnité de transport…). Ce qui change d'un mois à l'autre se saisit dans « Paie du mois ».</p>
+      <p id="s-message" role="status"></p>
+      <div id="s-liste"></div>
+      <h3>Sauvegarde</h3>
+      <p class="note">Les données sont gardées dans ce navigateur. Gardez aussi une copie : un nettoyage du navigateur les efface.</p>
+      <div class="actions">
+        <button class="bouton" id="s-sauver">Enregistrer une copie (fichier)</button>
+        <label class="bouton" for="s-restaurer">Restaurer une copie</label>
+        <input type="file" id="s-restaurer" accept=".json,application/json" hidden>
+        <button class="bouton supprimer" id="s-vider">Tout effacer</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4. Paie du mois -->
+  <section id="mois" role="tabpanel" hidden>
+    <div class="carte">
+      <h2>Paie du mois</h2>
+      <div class="grille">
+        <div><label for="m-periode">Mois de paie</label><input id="m-periode" type="month"></div>
+        <div><label for="m-maj1">Majoration heures sup. (1)</label><input id="m-maj1" type="number" min="0" step="1" value="30"><div class="aide">en %</div></div>
+        <div><label for="m-maj2">Majoration heures sup. (2)</label><input id="m-maj2" type="number" min="0" step="1" value="50"><div class="aide">en %</div></div>
+      </div>
+      <p class="note">Montants en ariary. Les heures supplémentaires sont payées au taux horaire (salaire de base ÷ 173,33 h) majoré. Adaptez les majorations à votre convention.</p>
+      <div class="table-defile">
+        <table>
+          <thead>
+            <tr><th class="gauche">Salarié</th><th>Prime imposable</th><th>H. sup. (1)</th><th>H. sup. (2)</th><th>Absence à retenir</th><th>Indemnité non imposable</th><th>Avance à retenir</th><th>Net à payer</th></tr>
+          </thead>
+          <tbody id="m-lignes"></tbody>
+        </table>
+      </div>
+      <p id="m-erreur" class="erreur" role="alert"></p>
+      <div id="m-alertes"></div>
+      <div class="chiffres" id="m-totaux"></div>
+    </div>
+  </section>
+
+  <!-- 5. Bulletins -->
+  <section id="bulletins" role="tabpanel" hidden>
+    <div class="carte ecran">
+      <h2>Bulletins de paie</h2>
+      <div class="actions">
+        <select id="b-choix" style="width:auto"></select>
+        <label class="case"><input type="checkbox" id="b-malagasy" checked> Net en lettres aussi en malgache</label>
+        <button class="bouton principal" id="b-imprimer">Imprimer ou enregistrer en PDF</button>
+      </div>
+      <p class="note">À l'impression, chaque bulletin tient sur sa propre page. Choisissez « Enregistrer au format PDF » comme imprimante pour obtenir un fichier.</p>
+    </div>
+    <div id="b-liste"></div>
+  </section>
+
+  <!-- 6. États -->
+  <section id="etats" role="tabpanel" hidden>
+    <div class="carte">
+      <h2 id="t-titre">États du mois</h2>
+      <div class="chiffres" id="t-chiffres"></div>
+      <div class="actions">
+        <button class="bouton" data-export="livre">Livre de paie (CSV)</button>
+        <button class="bouton" data-export="cnaps">Récapitulatif CNaPS (CSV)</button>
+        <button class="bouton" data-export="sanitaire">Récapitulatif organisme sanitaire (CSV)</button>
+        <button class="bouton" data-export="irsa">État IRSA (CSV)</button>
+        <button class="bouton" id="t-imprimer">Imprimer les états</button>
+      </div>
+      <p class="note">Ces tableaux aident à remplir les déclarations. Ils ne remplacent pas les formulaires officiels de la CNaPS, de l'organisme sanitaire et de la DGI.</p>
+      <h3>Livre de paie</h3>
+      <div class="table-defile"><table id="t-livre"></table></div>
+      <h3>Cotisations et impôt à verser</h3>
+      <div class="table-defile"><table id="t-versements"></table></div>
+    </div>
+  </section>
+
+  <!-- 7. Barème -->
+  <section id="bareme" role="tabpanel" hidden>
+    <div class="carte">
+      <h2>Barème</h2>
+      <p class="note">Les taux changent avec les lois de finances et les décrets. Vérifiez-les avant chaque paie auprès de la DGI, de la CNaPS et de votre organisme sanitaire.</p>
+      <div class="actions">
+        <button class="bouton" data-bareme="2026">Reprendre le barème 2026</button>
+        <button class="bouton" data-bareme="2027">Reprendre le barème 2027</button>
+        <span id="r-libelle" class="aide"></span>
+      </div>
+      <div class="grille">
+        <div><label for="r-cnaps-s">CNaPS salarié (%)</label><input id="r-cnaps-s" data-chemin="cnaps.salarie" type="number" step="0.01" min="0"></div>
+        <div><label for="r-cnaps-e">CNaPS employeur (%)</label><input id="r-cnaps-e" data-chemin="cnaps.employeur" type="number" step="0.01" min="0"></div>
+        <div><label for="r-cnaps-a">CNaPS employeur, régime agricole (%)</label><input id="r-cnaps-a" data-chemin="cnaps.employeurAgricole" type="number" step="0.01" min="0"></div>
+        <div><label for="r-san-nom">Organisme sanitaire</label><input id="r-san-nom" data-chemin="sanitaire.nom" data-texte="1"><div class="aide">OSTIE, SMIE, AMIT, OMSI…</div></div>
+        <div><label for="r-san-s">Organisme sanitaire salarié (%)</label><input id="r-san-s" data-chemin="sanitaire.salarie" type="number" step="0.01" min="0"></div>
+        <div><label for="r-san-e">Organisme sanitaire employeur (%)</label><input id="r-san-e" data-chemin="sanitaire.employeur" type="number" step="0.01" min="0"></div>
+        <div><label for="r-mult">Plafond des cotisations (× SME)</label><input id="r-mult" data-chemin="plafondMultipleSme" type="number" step="1" min="0"></div>
+        <div>
+          <label class="case"><input type="checkbox" data-chemin="cnaps.plafonne"> CNaPS plafonnée</label>
+          <label class="case"><input type="checkbox" data-chemin="sanitaire.plafonne"> Organisme sanitaire plafonné</label>
+        </div>
+      </div>
+      <h3>IRSA</h3>
+      <div class="grille">
+        <div><label for="r-min">Minimum de perception (Ar)</label><input id="r-min" data-chemin="irsa.minimum" type="number" step="1" min="0"></div>
+        <div><label for="r-red">Réduction par personne à charge (Ar)</label><input id="r-red" data-chemin="irsa.reductionParPersonne" type="number" step="1" min="0"></div>
+        <div><label for="r-pmax">Personnes à charge au plus</label><input id="r-pmax" data-chemin="irsa.personnesMax" type="number" step="1" min="0" placeholder="sans limite"></div>
+        <div><label for="r-arr">Arrondi de la base (Ar)</label><input id="r-arr" data-chemin="irsa.arrondiBase" type="number" step="1" min="1"></div>
+        <div><label class="case"><input type="checkbox" data-chemin="irsa.minimumSousSeuil"> Minimum dû même sous la première tranche</label></div>
+      </div>
+      <div class="grille" style="margin-top:12px">
+        <div>
+          <label for="r-tranches">Tranches mensuelles : « limite haute ; taux % »</label>
+          <textarea id="r-tranches" rows="7"></textarea>
+          <div class="aide">Une tranche par ligne. La dernière s'écrit « au-delà ; 25 ».</div>
+        </div>
+        <div>
+          <label for="r-sme">Salaire minimum d'embauche : « AAAA-MM ; montant »</label>
+          <textarea id="r-sme" rows="7"></textarea>
+          <div class="aide">Le SME en vigueur pour le mois fixe le plafond des cotisations.</div>
+        </div>
+        <div>
+          <label for="r-autres">Autres charges patronales : « libellé ; taux % »</label>
+          <textarea id="r-autres" rows="7" placeholder="FMFP ; 1"></textarea>
+          <div class="aide">Facultatif. Calculées sur le salaire cotisable, non plafonnées.</div>
+        </div>
+      </div>
+      <p id="r-erreur" class="erreur" role="alert"></p>
+    </div>
+  </section>
+
+  <footer>
+    <p>Calculs indicatifs : vérifiez les taux et le résultat avant de payer. Licence MIT. <span id="version"></span></p>
+  </footer>
+</main>
+<script src="ariary-lettres.js"></script>
+<script src="paie-ariary.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

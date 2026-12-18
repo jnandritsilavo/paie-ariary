@@ -1,0 +1,6 @@
+matricule;nom;prenoms;fonction;categorie;numero_cnaps;date_embauche;salaire_base;personnes_a_charge;regime_cnaps;prime_imposable;heures_sup_30;heures_sup_50;absence;indemnite_non_imposable;avance
+M001;RAKOTOARISOA;Hery;Comptable;HM2;111111111;2022-03-01;1200000;2;general;100000;;;;50000;
+M002;RAZAFINDRABE;Voahangy;Assistante de direction;OS3;222222222;2023-09-15;650000;1;general;;8;;;30000;100000
+M003;RANDRIAMANANA;Tiana;Magasinier;OS2;333333333;2024-01-08;420000;3;general;;;4;;;
+M004;RASOANAIVO;Lova;Gardien;M1;444444444;2025-06-01;315000;0;general;;;;15000;;
+M005;ANDRIAMAHEFA;Fara;Directeur administratif et financier;HC;555555555;2021-02-01;4200000;2;general;300000;;;;100000;
